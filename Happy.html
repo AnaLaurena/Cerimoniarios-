@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LiturgiApp - Santa Rosa de Lima</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root { --bg: #121212; --card: #1e1e1e; --primary: #9185ff; --text: #ffffff; --secondary: #2d2d2d; --accent: #ff4d6d; --check: #4ade80; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 15px; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        .container { width: 100%; max-width: 480px; flex-grow: 1; }
+        .card { background: var(--card); padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); margin-bottom: 20px; border: 1px solid #333; }
+        h2 { color: var(--primary); text-align: center; margin-bottom: 15px; }
+        h3 { color: var(--accent); border-bottom: 1px solid #444; padding-bottom: 5px; margin-top: 20px; }
+        input, select, textarea { width: 100%; padding: 12px; margin: 8px 0; border-radius: 10px; border: 1px solid var(--secondary); background: #252525; color: white; box-sizing: border-box; font-size: 16px; }
+        .pass-box { position: relative; }
+        .eye { position: absolute; right: 12px; top: 18px; cursor: pointer; color: var(--primary); font-size: 0.8em; z-index: 10; }
+        button { width: 100%; padding: 15px; border-radius: 10px; border: none; background: var(--primary); color: white; font-weight: bold; cursor: pointer; margin-top: 10px; font-size: 16px; }
+        .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+        .btn-back { background: #444; margin-bottom: 15px; }
+        .menu-btn { background: var(--secondary); border: 1px solid #444; display: flex; align-items: center; justify-content: flex-start; gap: 15px; margin-bottom: 10px; }
+        .hidden { display: none; }
+        .info-box { background: #252525; padding: 15px; border-radius: 10px; margin-bottom: 10px; border-left: 4px solid var(--primary); }
+        footer { margin-top: 20px; padding: 15px; text-align: center; color: #888; font-size: 0.85em; }
+        .rose { color: var(--accent); }
+        .escala-item { background: #2a2a2a; padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px solid #444; }
+        .escala-item b { color: var(--primary); }
+        .check-group label { display: block; padding: 8px; background: #252525; margin: 4px 0; border-radius: 5px; font-size: 0.9em; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="screen-login" class="card">
+            <h2>LITURGI<span>APP</span></h2>
+            <input type="email" id="login-email" placeholder="E-mail">
+            <div class="pass-box">
+                <input type="password" id="login-senha" placeholder="Senha">
+                <span class="eye" onclick="toggleView('login-senha')">VER</span>
+            </div>
+            <button id="btn-entrar">Entrar</button>
+            <button class="btn-outline" id="btn-recover">Recuperar Senha</button>
+            <button class="btn-outline" id="btn-goto-reg" style="border-color:#555; color:#aaa">Criar Conta</button>
+        </div>
+
+        <div id="screen-register" class="card hidden">
+            <h2>Novo Cadastro</h2>
+            <input type="text" id="reg-nome" placeholder="Nome Completo">
+            <input type="email" id="reg-email" placeholder="E-mail">
+            <div class="pass-box">
+                <input type="password" id="reg-senha" placeholder="Senha (mín. 6 dígitos)">
+                <span class="eye" onclick="toggleView('reg-senha')">VER</span>
+            </div>
+            
+            <select id="reg-tipo">
+                <option value="cerimoniario">Cerimoniario</option>
+                <option value="coordenador">Coordenador</option>
+            </select>
+            
+            <button id="btn-do-register">Cadastrar</button>
+            <button class="btn-outline" onclick="nav('screen-login')">Voltar</button>
+        </div>
+
+        <div id="screen-home" class="card hidden">
+            <h2 id="user-welcome">Salve Maria!</h2>
+            <p id="label-perfil" style="text-align: center; font-size: 0.8em; color: #888; margin-top: -10px;"></p>
+            
+            <button class="menu-btn" onclick="nav('screen-checklist')"><span>📋</span> Checklist da Missa</button>
+            <button class="menu-btn" onclick="openPresenca()"><span>📍</span> Presença</button>
+            <button class="menu-btn" onclick="nav('screen-escalas')"><span>📅</span> Escalas</button>
+            
+            <div id="area-coordenador" class="hidden">
+                <h3 style="text-align: center;">Painel Administrativo</h3>
+                <button style="background: var(--accent);" onclick="gerarRelatorioPDF()">📥 Baixar PDF de Presenças</button>
+            </div>
+
+            <button class="btn-outline" style="margin-top: 20px;" onclick="location.reload()">Sair do App</button>
+        </div>
+
+        <div id="screen-checklist" class="card hidden">
+            <button class="btn-back" onclick="nav('screen-home')">← Voltar</button>
+            <h2>Checklist da Missa</h2>
+            <div class="check-group">
+                <h3>🔹 Liturgia da Palavra</h3>
+                <label><input type="checkbox"> Ano litúrgico e Ciclo (A/B/C) correto?</label>
+                <label><input type="checkbox"> Leituras, Salmo e Evangelho conferidos?</label>
+                <label><input type="checkbox"> Leitores já chegaram e sabem a leitura?</label>
+                <h3>🔹 Missal Romano</h3>
+                <label><input type="checkbox"> Missal e Prefácio marcados?</label>
+                <label><input type="checkbox"> Oração Eucarística escolhida?</label>
+                <h3>🔹 Credência</h3>
+                <label><input type="checkbox"> Cálice, Galhetas e Lavabo prontos?</label>
+            </div>
+        </div>
+
+        <div id="screen-presenca" class="card hidden">
+            <button class="btn-back" onclick="nav('screen-home')">← Voltar</button>
+            <h2>Registrar Presença</h2>
+            <div class="info-box">
+                <b>Cerimoniario:</b> <span id="pres-nome">...</span><br>
+                <b>Data:</b> <span id="pres-data">...</span>
+            </div>
+            <label>Qual é a Celebração?</label>
+            <input type="text" id="pres-missa" placeholder="Ex: Missa de Domingo 07:30h">
+            <label>Coroinhas Presentes:</label>
+            <textarea id="pres-coroinhas" rows="4" placeholder="Nome dos coroinhas..."></textarea>
+            <button id="btn-salvar-presenca" style="background: var(--check); color: #000;">Salvar e Enviar</button>
+        </div>
+
+        <div id="screen-escalas" class="card hidden">
+            <button class="btn-back" onclick="nav('screen-home')">← Voltar</button>
+            <h2>Escalas Paroquiais</h2>
+            <div class="escala-item">
+                <b>Domingo - 07:30h</b><br>
+                Cerimoniarios: <b>Aninha e Tony</b><br>
+                Coroinhas: Marya Klara, Maria de Fátima, Natasha
+            </div>
+            <h3>📍 Capelas</h3>
+            <div class="escala-item"><b>Capela São Judas</b> - Resp: Paulo</div>
+        </div>
+    </div>
+
+    <footer>Paróquia Santa Rosa De Lima <span class="rose">🌹</span></footer>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCqjthQEFIEr8W-PoVo46PZ6jSH7YedDEw",
+            authDomain: "cerimoniarios-a25ac.firebaseapp.com",
+            projectId: "cerimoniarios-a25ac",
+            storageBucket: "cerimoniarios-a25ac.firebasestorage.app",
+            messagingSenderId: "599453988212",
+            appId: "1:599453988212:web:99059efda0b4211dfae821"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        let userData = null;
+
+        window.nav = (id) => {
+            document.querySelectorAll('.card').forEach(c => c.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+        };
+
+        window.toggleView = (id) => {
+            const x = document.getElementById(id);
+            x.type = x.type === "password" ? "text" : "password";
+        };
+
+        // LOGIN
+        document.getElementById('btn-entrar').onclick = async () => {
+            const email = document.getElementById('login-email').value;
+            const senha = document.getElementById('login-senha').value;
+            try {
+                const res = await signInWithEmailAndPassword(auth, email, senha);
+                const snap = await getDoc(doc(db, "usuarios", res.user.uid));
+                if(snap.exists()){
+                    userData = snap.data();
+                    document.getElementById('user-welcome').innerText = "Salve Maria, " + userData.nome + "!";
+                    document.getElementById('label-perfil').innerText = "Perfil: " + userData.tipoUsuario;
+                    
+                    if(userData.tipoUsuario === 'coordenador'){
+                        document.getElementById('area-coordenador').classList.remove('hidden');
+                    }
+                    nav('screen-home');
+                }
+            } catch (e) { alert("Erro no login: " + e.message); }
+        };
+
+        // CADASTRO
+        document.getElementById('btn-do-register').onclick = async () => {
+            const nome = document.getElementById('reg-nome').value;
+            const email = document.getElementById('reg-email').value;
+            const senha = document.getElementById('reg-senha').value;
+            const tipo = document.getElementById('reg-tipo').value;
+            try {
+                const res = await createUserWithEmailAndPassword(auth, email, senha);
+                await setDoc(doc(db, "usuarios", res.user.uid), { nome, email, tipoUsuario: tipo });
+                await sendEmailVerification(res.user);
+                alert("Cadastro feito! Verifique seu e-mail.");
+                location.reload();
+            } catch (e) { alert("Erro ao cadastrar: " + e.message); }
+        };
+
+        // PRESENÇA
+        window.openPresenca = () => {
+            const agora = new Date();
+            const dias = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+            const dataFormatada = dias[agora.getDay()] + ", " + agora.toLocaleDateString('pt-BR');
+            document.getElementById('pres-nome').innerText = userData.nome;
+            document.getElementById('pres-data').innerText = dataFormatada;
+            nav('screen-presenca');
+        };
+
+        document.getElementById('btn-salvar-presenca').onclick = async () => {
+            const missa = document.getElementById('pres-missa').value;
+            const coroinhas = document.getElementById('pres-coroinhas').value;
+            if(!missa) return alert("Diga qual é a missa!");
+            try {
+                await addDoc(collection(db, "presencas"), {
+                    cerimoniario: userData.nome,
+                    data: document.getElementById('pres-data').innerText,
+                    missa: missa,
+                    coroinhas: coroinhas,
+                    timestamp: new Date()
+                });
+                alert("Presença salva!");
+                nav('screen-home');
+            } catch (e) { alert("Erro ao salvar."); }
+        };
+
+        document.getElementById('btn-recover').onclick = async () => {
+            const email = document.getElementById('login-email').value;
+            if(!email) return alert("Digite o e-mail.");
+            await sendPasswordResetEmail(auth, email);
+            alert("E-mail de recuperação enviado!");
+        };
+
+        window.gerarRelatorioPDF = async () => {
+            const { jsPDF } = window.jspdf;
+            const docPdf = new jsPDF();
+            const querySnap = await getDocs(collection(db, "presencas"));
+            let y = 30;
+            docPdf.text("Relatório de Presenças - Santa Rosa", 10, 10);
+            querySnap.forEach((d) => {
+                const p = d.data();
+                docPdf.text(`Data: ${p.data} | Cerimoniario: ${p.cerimoniario}`, 10, y);
+                docPdf.text(`Missa: ${p.missa}`, 10, y+7);
+                docPdf.text(`Coroinhas: ${p.coroinhas}`, 10, y+14);
+                docPdf.line(10, y+16, 200, y+16);
+                y += 25;
+            });
+            docPdf.save("presencas.pdf");
+        };
+
+        document.getElementById('btn-goto-reg').onclick = () => nav('screen-register');
+    </script>
+</body>
+</html>
